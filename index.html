@@ -281,7 +281,7 @@ nav {
   user-select: none;
 }
 .cell:active { background: #d4e4ff; }
-.cell.ship { background: var(--cell-ship); color: var(--accent); font-size: 9px; font-weight: 700; }
+.cell.ship { background: var(--cell-ship); color: var(--accent); font-size: 13px; font-weight: 700; }
 .cell.hit   { background: var(--hit-bg);  color: var(--red);    }
 .cell.near  { background: var(--near-bg); color: var(--orange); }
 .cell.miss  { background: var(--miss-bg); color: var(--label3); }
@@ -1334,7 +1334,7 @@ function renderPlaceGrid() {
         cell.classList.add('ship');
         cell.textContent = SHIP_LABELS[shipHere.id] || '艦';
         cell.style.fontWeight = '700';
-        cell.style.fontSize = '10px';
+        cell.style.fontSize = '14px';
       }
 
       grid.appendChild(cell);
@@ -1682,7 +1682,7 @@ function renderOwnGrid() {
         } else {
           cell.textContent = shipHere.id === 'carrier' ? '空' : shipHere.id === 'escort' ? '護' : '潜';
           cell.style.color = 'var(--gold)';
-          cell.style.fontSize = '0.65rem';
+          cell.style.fontSize = '0.9rem';
         }
       } else {
         const attacked = pd.attacks.find(a => a.coord[0] === ci && a.coord[1] === ri);
@@ -2863,7 +2863,7 @@ function renderResultGrid() {
           cell.classList.add('ship');
           cell.textContent = SHIP_LABELS[shipHere.id] || '艦';
           cell.style.fontWeight = '700';
-          cell.style.fontSize = '10px';
+          cell.style.fontSize = '14px';
           if (myAttack && myAttack.result === 'hit') {
             cell.style.background = 'var(--hit-bg)';
             cell.style.color = 'var(--red)';
@@ -2898,7 +2898,7 @@ function renderResultGrid() {
           cell.classList.add('ship');
           cell.textContent = SHIP_LABELS[shipHere.id] || '艦';
           cell.style.fontWeight = '700';
-          cell.style.fontSize = '10px';
+          cell.style.fontSize = '14px';
           if (attack && attack.result === 'hit') {
             cell.style.background = 'var(--hit-bg)';
             cell.style.color = 'var(--red)';

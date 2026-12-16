@@ -1214,6 +1214,7 @@ function startPlacement(playerIdx) {
   placementState.direction = 'h';
   placementState.rotation = 0;
   placementState.preview = [];
+  hoverCi = -1; hoverRi = -1;
   document.getElementById('dir-h').classList.add('active');
   document.getElementById('dir-v').classList.remove('active');
   const pcBtn = document.getElementById('place-confirm');
@@ -1309,6 +1310,7 @@ let previewValid = false;
 
 // ドラッグ配置の状態
 let isDraggingPlace = false;
+let hoverCi = -1, hoverRi = -1; // マウスが盤上にあるときの位置（-1=盤外）
 let dragLastCi = -1, dragLastRi = -1;
 
 function renderPlaceGrid() {
@@ -1346,6 +1348,10 @@ function renderPlaceGrid() {
   grid.addEventListener('pointermove', onPlacePointerMove);
   grid.addEventListener('pointerup',   onPlacePointerUp);
   grid.addEventListener('pointercancel', onPlacePointerUp);
+  grid.addEventListener('pointerleave', onPlacePointerLeave);
+
+  // 再描画後もマウスが盤上にあればプレビューを復元
+  if (hoverCi >= 0 && hoverRi >= 0) updatePreview(hoverCi, hoverRi);
 }
 
 function getCellFromPoint(x, y) {
@@ -1374,8 +1380,22 @@ function onPlacePointerDown(e) {
   }
 }
 
+function onPlacePointerLeave(e) {
+  hoverCi = -1; hoverRi = -1;
+  if (!isDraggingPlace) clearPreview();
+}
+
 function onPlacePointerMove(e) {
-  if (!isDraggingPlace) return;
+  if (!isDraggingPlace) {
+    // マウスが盤上を動いているだけ（ボタン非押下）: 配置イメージを薄く表示
+    if (e.pointerType !== 'mouse') return;
+    const hp = getCellFromPoint(e.clientX, e.clientY);
+    if (!hp) { hoverCi = -1; hoverRi = -1; clearPreview(); return; }
+    if (hp.ci === hoverCi && hp.ri === hoverRi) return;
+    hoverCi = hp.ci; hoverRi = hp.ri;
+    if (placementState.selectedShip) updatePreview(hp.ci, hp.ri);
+    return;
+  }
   e.preventDefault();
   const pos = getCellFromPoint(e.clientX, e.clientY);
   if (!pos) return;
@@ -1406,13 +1426,23 @@ function updatePreview(ci, ri) {
   // 前のプレビューを消す
   clearPreviewStyle();
 
-  const cells = getShipCells(ci, ri, ship.size, placementState.direction, ship.id);
-  if (!cells) return;
+  // 盤外にはみ出す場合も形を見せたいので、範囲チェックなしで座標を生成
+  let rawCells;
+  if (ship.id === 'carrier') {
+    rawCells = getCarrierShape(placementState.rotation).map(([dx, dy]) => [ci + dx, ri + dy]);
+  } else {
+    rawCells = [];
+    for (let i = 0; i < ship.size; i++) {
+      rawCells.push(placementState.direction === 'h' ? [ci + i, ri] : [ci, ri + i]);
+    }
+  }
+  const inBounds = rawCells.every(([nc, nr]) => nc >= 0 && nc < 10 && nr >= 0 && nr < 10);
+  const cells = rawCells.filter(([nc, nr]) => nc >= 0 && nc < 10 && nr >= 0 && nr < 10);
 
   const occupied = pd.ships.flatMap(s => s.cells);
-  const valid = cells.every(([nc, nr]) =>
-    !occupied.some(([oc, or]) => oc === nc && or === nr) && nc < 10 && nr < 10
-  ) && !hasAdjacency(cells, occupied);
+  const valid = inBounds
+    && !cells.some(([nc, nr]) => occupied.some(([oc, or]) => oc === nc && or === nr))
+    && !hasAdjacency(cells, occupied);
 
   previewCells = cells;
   previewValid = valid;
@@ -1469,7 +1499,6 @@ function placeShip(ci, ri) {
   const confirmBtn = document.getElementById('place-confirm');
   confirmBtn.disabled = !allPlaced;
   confirmBtn.style.opacity = allPlaced ? '1' : '0.4';
-  if (allPlaced) showPlaceMsg('全艦配置完了！「決定」ボタンを押してください', '');
 
   renderShipList();
   renderPlaceGrid();
